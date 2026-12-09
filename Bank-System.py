@@ -19,8 +19,17 @@ class BankingSystem:
             "Cheque": 0
         }
 
-        self.Main_Balance = 0
-        self.History = []
+        try:
+            with open("balance.txt", "r") as f:
+                self.Main_Balance = float(f.read())
+
+        except FileNotFoundError:
+            self.Main_Balance = 0
+            self.History = []
+
+    def save_balance(self):
+        with open("balance.txt", "w") as f:
+            f.write(str(self.Main_Balance))
 
     def Create_Account(self, Account_type):
 
@@ -38,6 +47,7 @@ class BankingSystem:
 
         self.History.append(f"Deposited : R{amount}")
         self.Main_Balance += amount
+        self.save_balance()
 
         return f"Main Balance : R{self.Main_Balance}"
 
@@ -47,6 +57,7 @@ class BankingSystem:
             return "Insufficient amount!"
 
         self.Main_Balance -= amount
+        self.save_balance()
 
         self.History.append(
             f"Withdrawn amount: R{amount}"
@@ -63,6 +74,7 @@ class BankingSystem:
             return "Invalid Account!"
 
         self.Main_Balance -= amount
+        self.save_balance()
 
         self.accounts[account_type] += amount
 
