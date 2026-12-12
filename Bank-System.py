@@ -1,17 +1,13 @@
 class BankingSystem:
-    
-    # Attribbutes
+
+    # Attributes
     def __init__(self, Fname, Lname, Adress, ID, Sav=0.25, TFSA=0.15):
         self.Fname = Fname
         self.Lname = Lname
         self.Adress = Adress
         self.ID = ID
 
-        self.accounts = {
-            "Savings": 0,
-            "Cheaque": 0,
-            "TFSA": 0
-        }
+        self.accounts = {}
 
         self.rates = {
             "Savings": Sav,
@@ -19,34 +15,54 @@ class BankingSystem:
             "Cheque": 0
         }
 
+        self.History = []
+
         try:
             with open("balance.txt", "r") as f:
                 self.Main_Balance = float(f.read())
 
         except FileNotFoundError:
             self.Main_Balance = 0
-            self.History = []
 
     def save_balance(self):
         with open("balance.txt", "w") as f:
             f.write(str(self.Main_Balance))
 
-    def Create_Account(self, Account_type):
+    def save_history(self, message):
+        with open("history.txt", "a") as f:
+            f.write(message + "\n")
 
-        if Account_type in self.accounts:
-            print(
-                f"{self.Fname}, {self.Lname} your {Account_type} account has been created!"
-            )
+    def Accounts_Opened(self):
+        with open("Account_opened.txt", "w") as f:
+            f.write(str(self.accounts))
 
-        else:
-            print("Invalid Selection!")
+    def Create_Account(self, account_type):
+        VALID_CHOICES = ["Savings", "TFSA", "Cheque"]
 
-  
+        if account_type not in VALID_CHOICES:
+            return "Invalid account type"
+
+        if account_type in self.accounts:
+            return "Account already exists!"
+
+        self.accounts[account_type] = 0
+        self.Accounts_Opened()
+
+        return f"{account_type} created!"
+
+    def created_accnt(self):
+        return f"Current Accounts : {self.accounts}"
 
     def Deposit(self, amount):
 
-        self.History.append(f"Deposited : R{amount}")
         self.Main_Balance += amount
+
+        record = f"Deposited : R{amount}"
+
+        self.History.append(record)
+
+        self.save_history(record)
+
         self.save_balance()
 
         return f"Main Balance : R{self.Main_Balance}"
@@ -57,13 +73,16 @@ class BankingSystem:
             return "Insufficient amount!"
 
         self.Main_Balance -= amount
+
+        record = f"Withdrawn amount: R{amount}"
+
+        self.History.append(record)
+
+        self.save_history(record)
+
         self.save_balance()
 
-        self.History.append(
-            f"Withdrawn amount: R{amount}"
-        )
-
-        return self.Main_Balance
+        return f"Main Balance : R{self.Main_Balance}"
 
     def transaction(self, account_type, amount):
 
@@ -71,16 +90,22 @@ class BankingSystem:
             return "Insufficient funds!"
 
         if account_type not in self.accounts:
-            return "Invalid Account!"
+            return "Account doesn't exist!"
 
         self.Main_Balance -= amount
-        self.save_balance()
 
         self.accounts[account_type] += amount
 
-        self.History.append(
-            f"Transferred R{amount} to {account_type}"
+        record = (
+            f"Transferred R{amount} to {account_type}. "
+            f"New account balance: R{self.accounts[account_type]}"
         )
+
+        self.History.append(record)
+
+        self.save_history(record)
+
+        self.save_balance()
 
         return self.accounts[account_type]
 
@@ -90,27 +115,46 @@ class BankingSystem:
             return "Invalid account!"
 
         balance = self.accounts[account_type]
+
         rate = self.rates[account_type]
 
         future_value = balance * (1 + rate * years)
+
+        record = (
+            f"Investment calculated for {account_type} "
+            f"over {years} years"
+        )
+
+        self.History.append(record)
+
+        self.save_history(record)
 
         return round(future_value, 2)
 
     def show_accounts(self):
 
-        for account, balance in self.accounts.items():
+        if not self.accounts:
+            return "No accounts created."
 
-            print(f"{account}: R{balance}")
+        result = ""
+
+        for account, balance in self.accounts.items():
+            result += f"{account}: R{balance}\n"
+
+        return result
 
     def show_history(self):
 
-        if not self.History:
+        try:
+            with open("history.txt", "r") as f:
+                return f.read()
+
+        except FileNotFoundError:
             return "No transactions yet."
 
-        return "\n".join(self.History)
+    def show_mnbalance(self):
+        return f"Bank balance: R{self.Main_Balance}"
 
-    def show_mnbalance(self) :
-        return f"Bank balance {self.Main_Balance}"
 
 # Object 1
 Accnt = BankingSystem(
@@ -118,38 +162,39 @@ Accnt = BankingSystem(
     "Masilela",
     "[2827 bohlulo street]",
     1234567890112
-) 
-
-# Object
+)
 
 print("Hi, Welcome to JONATHAN'S BANK")
-print("Sign in or Sign up ")
-print("Option1 :Create Account \n"
-"Option2 :Deposit\n" 
-"Option3 :Withdrawal\n" 
-"Option4 :Show history\n" 
-"Option5 :Transfer to accounts\n" 
-"Option6 :Invest into Accounts\n"
-"Option7 :Show accounts\n"
-"Option8 :Show main balance\n") 
+print("Sign in or Sign up")
 
-# While loop / How to run code
-while True: 
+print(
+    "Option1 :Create Account\n"
+    "Option2 :Deposit\n"
+    "Option3 :Withdrawal\n"
+    "Option4 :Show history\n"
+    "Option5 :Transfer to accounts\n"
+    "Option6 :Invest into Accounts\n"
+    "Option7 :Show accounts\n"
+    "Option8 :Show main balance\n"
+    "Option9 :Show created accounts\n"
+)
 
-    choices = input("\n Enter your choice : ")
+while True:
+
+    choices = input("\nEnter your choice : ")
 
     if choices == "1":
 
         account = input(
-            "\n Enter your choice [Savings, TFSA, Cheaque] : "
+            "\nEnter your choice [Savings, TFSA, Cheque] : "
         )
 
-        Accnt.Create_Account(account)
+        print(Accnt.Create_Account(account))
 
     elif choices == "2":
 
         user = float(
-            input("\n Enter your amount : ")
+            input("\nEnter your amount : ")
         )
 
         print(Accnt.Deposit(user))
@@ -157,27 +202,29 @@ while True:
     elif choices == "3":
 
         user = float(
-            input("\n Enter your amount : ")
+            input("\nEnter your amount : ")
         )
 
         print(Accnt.withdrawal(user))
 
     elif choices == "4":
+
         user = input(
-        "You want to see History ? : "
-                    ).lower()
+            "You want to see History ? : "
+        ).lower()
 
         if user == "yes":
             print(Accnt.show_history())
-
-
-        
 
     elif choices == "5":
 
         account = input(
             "Choose account [Savings, TFSA, Cheque]: "
         )
+
+        if account not in Accnt.accounts:
+            print("Create an account first!")
+            continue
 
         amount = float(
             input("Enter amount: ")
@@ -209,12 +256,18 @@ while True:
 
     elif choices == "7":
 
-        Accnt.show_accounts()
+        print(Accnt.show_accounts())
 
     elif choices == "8":
 
         print(
             Accnt.show_mnbalance()
+        )
+
+    elif choices == "9":
+
+        print(
+            Accnt.created_accnt()
         )
 
     else:
